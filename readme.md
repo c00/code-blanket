@@ -5,7 +5,13 @@ Generate a nice HTML coverage report from Go test coverage files.
 ## Install
 
 ```sh
+# Globally
 go install github.com/c00/code-blanket/cmd/blanket@latest
+blanket -o report.html
+
+# As a tool
+go get -tool github.com/c00/code-blanket/cmd/blanket
+go tool blanket -o report.html
 ```
 
 ## Usage
