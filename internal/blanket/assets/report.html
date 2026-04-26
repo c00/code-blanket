@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coverage Report</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  background: #f5f5f5;
+  color: #333;
+}
+
+#app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+h1 {
+  font-size: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#search {
+  flex: 1;
+  min-width: 200px;
+  padding: 7px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 14px;
+  outline: none;
+}
+#search:focus { border-color: #4a90d9; box-shadow: 0 0 0 2px rgba(74,144,217,0.2); }
+
+.summary {
+  font-size: 13px;
+  color: #666;
+  white-space: nowrap;
+}
+
+/* Table view */
+#table-view {
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  overflow: hidden;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead {
+  background: #f0f0f0;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+th {
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 13px;
+  color: #555;
+  border-bottom: 1px solid #ddd;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+th:hover { background: #e8e8e8; }
+th.sorted { color: #1a73e8; }
+th .caret { display: inline-block; margin-left: 4px; font-size: 10px; }
+
+td {
+  padding: 9px 14px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 13px;
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #fafafa; cursor: pointer; }
+
+.path-cell { font-family: monospace; font-size: 12px; word-break: break-all; }
+.num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+.pct-cell {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 70px;
+}
+
+.pct-high { color: #2e7d32; }
+.pct-mid  { color: #f57c00; }
+.pct-low  { color: #c62828; }
+
+.no-results {
+  padding: 40px;
+  text-align: center;
+  color: #999;
+}
+
+/* Detail view */
+#detail-view { display: none; }
+#detail-view.visible { display: block; }
+#table-view.hidden { display: none; }
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+#back-btn {
+  padding: 6px 14px;
+  background: #1a73e8;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#back-btn:hover { background: #1558b0; }
+
+.detail-path {
+  font-family: monospace;
+  font-size: 12px;
+  color: #555;
+  word-break: break-all;
+  flex: 1;
+}
+
+.detail-stats {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.source-table-wrap {
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  overflow: auto;
+}
+
+.source-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.source-table tr.covered  { background: #e6ffe6; }
+.source-table tr.uncovered { background: #ffe6e6; }
+.source-table tr.neutral  { background: #fff; }
+
+.source-table td.ln {
+  padding: 1px 10px 1px 14px;
+  font-family: monospace;
+  font-size: 12px;
+  color: #999;
+  text-align: right;
+  user-select: none;
+  white-space: nowrap;
+  border-right: 1px solid #eee;
+  min-width: 50px;
+  vertical-align: top;
+}
+
+.source-table td.code {
+  padding: 1px 14px 1px 10px;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre;
+  vertical-align: top;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Coverage Report</h1>
+    <input id="search" type="text" placeholder="Filter by path...">
+    <span class="summary" id="summary"></span>
+  </header>
+
+  <div id="table-view">
+    <table>
+      <thead>
+        <tr>
+          <th data-col="path">Path <span class="caret" id="caret-path"></span></th>
+          <th data-col="statements" class="num-cell">Statements <span class="caret" id="caret-statements"></span></th>
+          <th data-col="coverage" class="num-cell">Coverage <span class="caret" id="caret-coverage"></span></th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+
+  <div id="detail-view">
+    <div class="detail-header">
+      <button id="back-btn">&#8592; Back</button>
+      <span class="detail-path" id="detail-path"></span>
+      <span class="detail-stats" id="detail-stats"></span>
+    </div>
+    <div class="source-table-wrap">
+      <table class="source-table">
+        <tbody id="source-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+/* __DATA__ */
+
+const STATE_NEUTRAL   = 0;
+const STATE_COVERED   = 1;
+const STATE_UNCOVERED = 2;
+
+const files = window.COVERAGE_DATA ? window.COVERAGE_DATA.Files || [] : [];
+
+let sortCol = 'path';
+let sortDir = 'asc';
+let query   = '';
+
+function pct(fc) {
+  if (fc.Statements === 0) return 100;
+  return (fc.Covered / fc.Statements) * 100;
+}
+
+function pctClass(p) {
+  if (p >= 80) return 'pct-high';
+  if (p >= 50) return 'pct-mid';
+  return 'pct-low';
+}
+
+function fmt(p) {
+  return p.toFixed(1) + '%';
+}
+
+function filtered() {
+  if (!query) return files;
+  const q = query.toLowerCase();
+  return files.filter(f => f.ShortPath.toLowerCase().includes(q) || f.Path.toLowerCase().includes(q));
+}
+
+function sorted(arr) {
+  return arr.slice().sort((a, b) => {
+    let av, bv;
+    if (sortCol === 'path') {
+      av = a.ShortPath; bv = b.ShortPath;
+    } else if (sortCol === 'statements') {
+      av = a.Statements; bv = b.Statements;
+    } else {
+      av = pct(a); bv = pct(b);
+    }
+    if (av < bv) return sortDir === 'asc' ? -1 : 1;
+    if (av > bv) return sortDir === 'asc' ? 1 : -1;
+    return 0;
+  });
+}
+
+function renderTable() {
+  const rows = sorted(filtered());
+  const tbody = document.getElementById('table-body');
+
+  // update carets
+  ['path', 'statements', 'coverage'].forEach(col => {
+    const el = document.getElementById('caret-' + col);
+    const th = el.closest('th');
+    if (col === sortCol) {
+      el.textContent = sortDir === 'asc' ? '▲' : '▼';
+      th.classList.add('sorted');
+    } else {
+      el.textContent = '';
+      th.classList.remove('sorted');
+    }
+  });
+
+  // update summary
+  const total = files.reduce((s, f) => s + f.Statements, 0);
+  const cov   = files.reduce((s, f) => s + f.Covered, 0);
+  const overall = total === 0 ? 100 : (cov / total * 100);
+  document.getElementById('summary').textContent =
+    rows.length + ' / ' + files.length + ' files · ' + fmt(overall) + ' overall';
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="3" class="no-results">No files match your search.</td></tr>';
+    return;
+  }
+
+  // Build rows as a fragment
+  const frag = document.createDocumentFragment();
+  rows.forEach((fc, _) => {
+    const p = pct(fc);
+    const tr = document.createElement('tr');
+    tr.dataset.path = fc.Path;
+
+    const tdPath = document.createElement('td');
+    tdPath.className = 'path-cell';
+    tdPath.textContent = fc.ShortPath || fc.Path;
+
+    const tdStmt = document.createElement('td');
+    tdStmt.className = 'num-cell';
+    tdStmt.textContent = fc.Covered + ' / ' + fc.Statements;
+
+    const tdPct = document.createElement('td');
+    tdPct.className = 'pct-cell ' + pctClass(p);
+    tdPct.textContent = fmt(p);
+
+    tr.appendChild(tdPath);
+    tr.appendChild(tdStmt);
+    tr.appendChild(tdPct);
+
+    tr.addEventListener('click', () => showDetail(fc));
+    frag.appendChild(tr);
+  });
+
+  tbody.innerHTML = '';
+  tbody.appendChild(frag);
+}
+
+function showDetail(fc) {
+  document.getElementById('table-view').classList.add('hidden');
+  const dv = document.getElementById('detail-view');
+  dv.classList.add('visible');
+
+  document.getElementById('detail-path').textContent = fc.Path;
+
+  const p = pct(fc);
+  document.getElementById('detail-stats').innerHTML =
+    '<span class="' + pctClass(p) + '">' + fmt(p) + '</span>' +
+    ' &nbsp; ' + fc.Covered + ' / ' + fc.Statements + ' statements';
+
+  const tbody = document.getElementById('source-body');
+  const frag = document.createDocumentFragment();
+
+  (fc.Lines || []).forEach(line => {
+    const tr = document.createElement('tr');
+    let cls = 'neutral';
+    if (line.State === STATE_COVERED)   cls = 'covered';
+    if (line.State === STATE_UNCOVERED) cls = 'uncovered';
+    tr.className = cls;
+
+    const tdLn = document.createElement('td');
+    tdLn.className = 'ln';
+    tdLn.textContent = line.Number;
+
+    const tdCode = document.createElement('td');
+    tdCode.className = 'code';
+    tdCode.textContent = line.Text;
+
+    tr.appendChild(tdLn);
+    tr.appendChild(tdCode);
+    frag.appendChild(tr);
+  });
+
+  tbody.innerHTML = '';
+  tbody.appendChild(frag);
+  window.scrollTo(0, 0);
+}
+
+function showTable() {
+  document.getElementById('detail-view').classList.remove('visible');
+  document.getElementById('table-view').classList.remove('hidden');
+}
+
+function initSort() {
+  document.querySelectorAll('thead th[data-col]').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (sortCol === col) {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortCol = col;
+        sortDir = col === 'path' ? 'asc' : 'desc';
+      }
+      renderTable();
+    });
+  });
+}
+
+function initSearch() {
+  document.getElementById('search').addEventListener('input', e => {
+    query = e.target.value;
+    renderTable();
+  });
+}
+
+document.getElementById('back-btn').addEventListener('click', showTable);
+
+document.addEventListener('DOMContentLoaded', () => {
+  initSort();
+  initSearch();
+  renderTable();
+});
+</script>
+</body>
+</html>
