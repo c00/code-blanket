@@ -22,6 +22,10 @@ blanket -s /path/to/source /path/to/coverage.out
 blanket --sources /path/to/source /path/to/coverage.out
 
 # Write to file
+blanket -o report.html
+blanket --output report.html
+
+# Write to stdout (default)
 blanket > report.html
 ```
 

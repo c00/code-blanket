@@ -9,6 +9,7 @@ import (
 )
 
 var sourcesFlag string
+var outputFlag string
 
 var rootCmd = &cobra.Command{
 	Use:   "blanket [coverage-file]",
@@ -41,7 +42,17 @@ var rootCmd = &cobra.Command{
 			}
 		}
 
-		return GenerateReport(coverageFile, sourceDir, os.Stdout)
+		out := os.Stdout
+		if outputFlag != "" {
+			f, err := os.Create(outputFlag)
+			if err != nil {
+				return fmt.Errorf("creating output file: %w", err)
+			}
+			defer f.Close()
+			out = f
+		}
+
+		return GenerateReport(coverageFile, sourceDir, out)
 	},
 }
 
@@ -53,4 +64,5 @@ func Execute() {
 
 func init() {
 	rootCmd.Flags().StringVarP(&sourcesFlag, "sources", "s", "", "source directory (defaults to directory of coverage file)")
+	rootCmd.Flags().StringVarP(&outputFlag, "output", "o", "", "output file (defaults to stdout)")
 }
