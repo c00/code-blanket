@@ -8,8 +8,18 @@ import (
 	"github.com/spf13/cobra"
 )
 
+var Version = "1.0.1"
+
 var sourcesFlag string
 var outputFlag string
+
+var versionCmd = &cobra.Command{
+	Use:   "version",
+	Short: "Print version",
+	Run: func(cmd *cobra.Command, args []string) {
+		fmt.Println(Version)
+	},
+}
 
 var rootCmd = &cobra.Command{
 	Use:   "blanket [coverage-file]",
@@ -65,4 +75,5 @@ func Execute() {
 func init() {
 	rootCmd.Flags().StringVarP(&sourcesFlag, "sources", "s", "", "source directory (defaults to directory of coverage file)")
 	rootCmd.Flags().StringVarP(&outputFlag, "output", "o", "", "output file (defaults to stdout)")
+	rootCmd.AddCommand(versionCmd)
 }

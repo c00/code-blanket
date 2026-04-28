@@ -175,6 +175,8 @@ tr:last-child td { border-bottom: none; }
 tr:hover td { background: var(--surface3); cursor: pointer; }
 
 .path-cell { font-family: monospace; font-size: 12px; word-break: break-all; }
+.path-cell a { color: inherit; text-decoration: none; }
+.path-cell a:hover { text-decoration: underline; }
 .num-cell { text-align: right; font-variant-numeric: tabular-nums; }
 .pct-cell {
   text-align: right;
@@ -423,9 +425,17 @@ function renderTable() {
     const tr = document.createElement('tr');
     tr.dataset.path = fc.Path;
 
+    const hashParams = getHash();
+    hashParams.set('file', fc.Path);
+    const href = '#' + hashParams.toString();
+
     const tdPath = document.createElement('td');
     tdPath.className = 'path-cell';
-    tdPath.textContent = fc.ShortPath || fc.Path;
+    const a = document.createElement('a');
+    a.href = href;
+    a.textContent = fc.ShortPath || fc.Path;
+    a.addEventListener('click', e => { e.preventDefault(); navigateToFile(fc.Path); });
+    tdPath.appendChild(a);
 
     const tdStmt = document.createElement('td');
     tdStmt.className = 'num-cell';
@@ -439,7 +449,7 @@ function renderTable() {
     tr.appendChild(tdStmt);
     tr.appendChild(tdPct);
 
-    tr.addEventListener('click', () => showDetail(fc));
+    tr.addEventListener('click', e => { if (e.target.tagName !== 'A') navigateToFile(fc.Path); });
     frag.appendChild(tr);
   });
 
@@ -507,16 +517,74 @@ function initSort() {
   });
 }
 
+function getHash() {
+  return new URLSearchParams(location.hash.slice(1));
+}
+
+function setHash(params) {
+  const str = params.toString();
+  history.replaceState(null, '', str ? '#' + str : location.pathname + location.search);
+}
+
+function showDetailByPath(path) {
+  const fc = files.find(f => f.Path === path);
+  if (fc) showDetail(fc);
+}
+
+function applyHash() {
+  const params = getHash();
+  const file = params.get('file');
+  const q = params.get('q') || '';
+
+  if (q !== query) {
+    query = q;
+    document.getElementById('search').value = q;
+    renderTable();
+  }
+
+  if (file) {
+    showDetailByPath(file);
+  } else {
+    showTable();
+  }
+}
+
+function navigateToFile(path) {
+  const params = getHash();
+  params.set('file', path);
+  history.pushState(null, '', '#' + params.toString());
+  showDetailByPath(path);
+}
+
+function navigateBack() {
+  const params = getHash();
+  params.delete('file');
+  history.pushState(null, '', params.toString() ? '#' + params.toString() : location.pathname + location.search);
+  showTable();
+}
+
+let searchTimer = null;
 function initSearch() {
   document.getElementById('search').addEventListener('input', e => {
     query = e.target.value;
     renderTable();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      const params = getHash();
+      if (query) {
+        params.set('q', query);
+      } else {
+        params.delete('q');
+      }
+      setHash(params);
+    }, 500);
   });
 }
 
-document.getElementById('back-btn').addEventListener('click', showTable);
+document.getElementById('back-btn').addEventListener('click', navigateBack);
 document.getElementById('theme-btn').addEventListener('click', toggleTheme);
 
+window.addEventListener('popstate', applyHash);
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateThemeBtn);
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -524,6 +592,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSort();
   initSearch();
   renderTable();
+  applyHash();
 });
 </script>
 </body>
